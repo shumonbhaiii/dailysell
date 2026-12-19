@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>দৈনিক বিক্রয় হিসাব (DAILY SELL)</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Hind Siliguri & Noto Sans Bengali -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Base typography */
+        body {
+            font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+            background-color: #f3f4f6;
+            color: #000000;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Crisp Excel-style Spreadsheet Borders */
+        .excel-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            background-color: #ffffff;
+        }
+
+        .excel-table th,
+        .excel-table td {
+            border: 1.5px solid #000000;
+            padding: 0;
+            vertical-align: middle;
+        }
+
+        .excel-table thead th {
+            background-color: #f8fafc;
+            font-weight: 700;
+            text-align: center;
+            padding: 8px 6px;
+            font-size: 16px;
+            border-width: 2px;
+        }
+
+        /* Borderless inputs inside cells */
+        .cell-input {
+            width: 100%;
+            height: 100%;
+            min-height: 38px;
+            padding: 6px 8px;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 15px;
+            color: #000000;
+            box-sizing: border-box;
+        }
+
+        .cell-input:focus {
+            background-color: #eff6ff;
+            box-shadow: inset 0 0 0 2px #2563eb;
+        }
+
+        /* Summary Box Styling */
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2.5px solid #000000;
+            background-color: #ffffff;
+        }
+
+        .summary-table td {
+            border: 2px solid #000000;
+            padding: 8px 12px;
+            font-size: 17px;
+            font-weight: 700;
+        }
+
+        /* Date Box */
+        .date-box {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2.5px solid #000000;
+            padding: 6px 24px;
+            background-color: #ffffff;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .date-input {
+            border: none;
+            outline: none;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: 700;
+            width: 130px;
+            text-align: center;
+            background: transparent;
+        }
+
+        .date-input:focus {
+            background-color: #eff6ff;
+        }
+
+        /* A4 Paper Preview Container on Screen */
+        .sheet-container {
+            max-width: 1000px;
+            margin: 20px auto;
+            background: #ffffff;
+            padding: 28px 32px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            border-radius: 6px;
+        }
+
+        /* Inline row delete button (hidden on print) */
+        .row-action-col {
+            width: 34px;
+            border: none !important;
+            background: transparent !important;
+            text-align: center;
+        }
+
+        .inline-del-btn {
+            opacity: 0.25;
+            transition: opacity 0.15s ease, color 0.15s ease;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 16px;
+            font-weight: bold;
+            color: #dc2626;
+            padding: 4px;
+        }
+
+        tr:hover .inline-del-btn {
+            opacity: 1;
+        }
+
+        /* Custom Modal Transition */
+        .modal-backdrop {
+            background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        /* Print Media Styles */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 12mm;
+            }
+            body {
+                background-color: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .sheet-container {
+                max-width: 100% !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border-radius: 0 !important;
+            }
+            .excel-table th,
+            .excel-table td,
+            .summary-table,
+            .summary-table td,
+            .date-box {
+                border-color: #000000 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .excel-table thead th {
+                background-color: #f3f4f6 !important;
+            }
+            .cell-input:focus {
+                background: transparent !important;
+                box-shadow: none !important;
+            }
+            .cell-input::placeholder {
+                color: transparent !important;
+            }
+            .row-action-col {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-10">
+
+    <!-- Top Controls Toolbar (Hidden on Print) -->
+    <div class="no-print sticky top-0 z-30 bg-slate-800 text-white shadow-md border-b border-slate-700">
+        <div class="max-w-6xl mx-auto px-3 py-3 flex flex-wrap items-center justify-center sm:justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-center gap-2">
+                <button id="btnAddSales" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-sm font-semibold rounded-md shadow transition flex items-center gap-1 cursor-pointer">
+                    <span>+ বিক্রয় সারি যোগ</span>
+                </button>
+                <button id="btnRemoveSales" class="px-3 py-2 bg-rose-600 hover:bg-rose-700 active:bg-rose-800 text-white text-sm font-semibold rounded-md shadow transition flex items-center gap-1 cursor-pointer">
+                    <span>- বিক্রয় সারি মুছুন</span>
+                </button>
+                <span class="hidden sm:inline text-slate-500 mx-1">|</span>
+                <button id="btnAddExpense" class="px-3 py-2 bg-teal-600 hover:bg-teal-700 active:bg-teal-800 text-white text-sm font-semibold rounded-md shadow transition flex items-center gap-1 cursor-pointer">
+                    <span>+ খরচ সারি যোগ</span>
+                </button>
+                <button id="btnRemoveExpense" class="px-3 py-2 bg-orange-600 hover:bg-orange-700 active:bg-orange-800 text-white text-sm font-semibold rounded-md shadow transition flex items-center gap-1 cursor-pointer">
+                    <span>- খরচ সারি মুছুন</span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2 mt-1 sm:mt-0">
+                <button id="btnReset" class="px-3 py-2 bg-slate-600 hover:bg-slate-700 active:bg-slate-800 text-white text-sm font-semibold rounded-md shadow transition cursor-pointer">
+                    সব মুছুন (রিসেট)
+                </button>
+                <button id="btnPrint" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white text-sm font-semibold rounded-md shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                    </svg>
+                    <span>প্রিন্ট / PDF সেভ করুন</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Printable Sheet Container -->
+    <div class="sheet-container">
+        
+        <!-- Centered Date Header -->
+        <div class="flex justify-center mb-6">
+            <div class="date-box rounded-sm">
+                <span>তারিখ:-&nbsp;</span>
+                <input type="text" id="sheetDate" class="date-input" placeholder="00-00-0000" aria-label="তারিখ">
+            </div>
+        </div>
+
+        <!-- Main Sales Table (7 Columns) -->
+        <div class="overflow-x-auto">
+            <table class="excel-table" id="salesTable">
+                <thead>
+                    <tr>
+                        <th style="width: 10%;">বিল নং</th>
+                        <th style="width: 23%;">নাম</th>
+                        <th style="width: 16%;">ঠিকানা</th>
+                        <th style="width: 11%;">ধরণ</th>
+                        <th style="width: 11%;">পরিমান</th>
+                        <th style="width: 13%;">টাকা</th>
+                        <th style="width: 16%;">পরিশোধ/বাকী</th>
+                        <th class="row-action-col no-print"></th>
+                    </tr>
+                </thead>
+                <tbody id="salesBody">
+                    <!-- Rows will be populated by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Bottom Section: Two Columns Side by Side -->
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            
+            <!-- Left Side: Expense Table (খরচ) -->
+            <div class="md:col-span-6">
+                <div class="text-center font-bold text-lg mb-1">খরচ</div>
+                <table class="excel-table" id="expenseTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 68%;">বিবরণ</th>
+                            <th style="width: 32%;">টাকা</th>
+                            <th class="row-action-col no-print"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="expenseBody">
+                        <!-- Expense rows will be populated by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Right Side: Summary Box (মোট, খরচ(-), ক্যাশ) -->
+            <div class="md:col-span-5 md:col-start-8 mt-0 md:mt-8">
+                <table class="summary-table">
+                    <tbody>
+                        <tr>
+                            <td class="text-right bg-slate-50" style="width: 45%;">মোট</td>
+                            <td class="text-right font-bold" id="totalSalesDisplay" style="width: 55%;">০</td>
+                        </tr>
+                        <tr>
+                            <td class="text-right bg-slate-50">খরচ(-)</td>
+                            <td class="text-right font-bold" id="totalExpenseDisplay">০</td>
+                        </tr>
+                        <tr class="bg-slate-100">
+                            <td class="text-right">ক্যাশ</td>
+                            <td class="text-right font-bold text-lg" id="cashInHandDisplay">০</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="no-print text-xs text-slate-500 mt-2 text-right">
+                    * বাংলা (০-৯) বা ইংরেজি (0-9) যেকোনো সংখ্যায় লিখলেই অটো হিসাব হবে।
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Reset Confirmation Modal (No browser confirm/alert) -->
+    <div id="resetModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center modal-backdrop p-4">
+        <div class="bg-white rounded-lg shadow-xl max-w-sm w-full p-6 text-center">
+            <h3 class="text-lg font-bold text-slate-900 mb-2">সব তথ্য মুছে ফেলতে চান?</h3>
+            <p class="text-sm text-slate-600 mb-5">আপনি যদি রিসেট করেন, তবে বিক্রয় এবং খরচের সকল লেখা মুছে যাবে এবং প্রাথমিক খালি ফর্ম চলে আসবে।</p>
+            <div class="flex justify-center gap-3">
+                <button id="cancelResetBtn" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-md font-semibold text-sm cursor-pointer">
+                    বাতিল
+                </button>
+                <button id="confirmResetBtn" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-md font-semibold text-sm cursor-pointer">
+                    হ্যাঁ, সব মুছুন
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            // Digit conversion maps between Bengali and English
+            const bnToEnMap = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+            const enToBnMap = { '0': '০', '1': '১', '2': '২', '3': '৩', '4': '৪', '5': '৫', '6': '৬', '7': '৭', '8': '৮', '9': '৯' };
+
+            /**
+             * Converts Bengali digits in a string to English digits for parsing.
+             * @param {string} str 
+             * @returns {string}
+             */
+            function bnToEn(str) {
+                if (!str) return '';
+                return String(str).replace(/[০-৯]/g, d => bnToEnMap[d] || d);
+            }
+
+            /**
+             * Converts English digits in a string/number to Bengali digits for display.
+             * @param {number|string} num 
+             * @returns {string}
+             */
+            function enToBn(num) {
+                return String(num).replace(/[0-9]/g, d => enToBnMap[d] || d);
+            }
+
+            /**
+             * Extracts a valid floating-point number from an input string supporting both Bengali and English digits.
+             * @param {string} value 
+             * @returns {number}
+             */
+            function parseFlexibleNumber(value) {
+                const normalized = bnToEn(value).replace(/,/g, '').trim();
+                if (!normalized) return 0;
+                const parsed = parseFloat(normalized);
+                return isNaN(parsed) ? 0 : parsed;
+            }
+
+            /**
+             * Formats a numeric total nicely in Bengali digits (removes unnecessary .00).
+             * @param {number} num 
+             * @returns {string}
+             */
+            function formatBnAmount(num) {
+                const rounded = Math.round(num * 100) / 100;
+                const formattedEn = rounded.toLocaleString('en-US', {
+                    maximumFractionDigits: 2
+                });
+                return enToBn(formattedEn);
+            }
+
+            // DOM References
+            const salesBody = document.getElementById('salesBody');
+            const expenseBody = document.getElementById('expenseBody');
+            const totalSalesDisplay = document.getElementById('totalSalesDisplay');
+            const totalExpenseDisplay = document.getElementById('totalExpenseDisplay');
+            const cashInHandDisplay = document.getElementById('cashInHandDisplay');
+            const sheetDateInput = document.getElementById('sheetDate');
+
+            // Control Buttons
+            const btnAddSales = document.getElementById('btnAddSales');
+            const btnRemoveSales = document.getElementById('btnRemoveSales');
+            const btnAddExpense = document.getElementById('btnAddExpense');
+            const btnRemoveExpense = document.getElementById('btnRemoveExpense');
+            const btnPrint = document.getElementById('btnPrint');
+            const btnReset = document.getElementById('btnReset');
+
+            // Modal Elements
+            const resetModal = document.getElementById('resetModal');
+            const cancelResetBtn = document.getElementById('cancelResetBtn');
+            const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+            /**
+             * Creates and appends a new row to the main sales table.
+             */
+            function addSalesRow() {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="text" class="cell-input text-center" placeholder=""></td>
+                    <td><input type="text" class="cell-input" placeholder=""></td>
+                    <td><input type="text" class="cell-input" placeholder=""></td>
+                    <td><input type="text" class="cell-input text-center" placeholder=""></td>
+                    <td><input type="text" class="cell-input text-center" placeholder=""></td>
+                    <td><input type="text" inputmode="decimal" class="cell-input text-right sales-amount" placeholder=""></td>
+                    <td><input type="text" class="cell-input text-center" placeholder=""></td>
+                    <td class="row-action-col no-print">
+                        <button type="button" class="inline-del-btn" title="সারি মুছুন">×</button>
+                    </td>
+                `;
+
+                // Attach real-time calculation listener to amount input
+                const amountInput = tr.querySelector('.sales-amount');
+                amountInput.addEventListener('input', calculateTotals);
+
+                // Inline delete button handler
+                const delBtn = tr.querySelector('.inline-del-btn');
+                delBtn.addEventListener('click', () => {
+                    if (salesBody.children.length > 1) {
+                        tr.remove();
+                        calculateTotals();
+                    }
+                });
+
+                salesBody.appendChild(tr);
+            }
+
+            /**
+             * Removes the last row from the main sales table (keeps at least 1 row).
+             */
+            function removeLastSalesRow() {
+                if (salesBody.children.length > 1) {
+                    salesBody.lastElementChild.remove();
+                    calculateTotals();
+                }
+            }
+
+            /**
+             * Creates and appends a new row to the expense table.
+             */
+            function addExpenseRow() {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><input type="text" class="cell-input" placeholder=""></td>
+                    <td><input type="text" inputmode="decimal" class="cell-input text-right expense-amount" placeholder=""></td>
+                    <td class="row-action-col no-print">
+                        <button type="button" class="inline-del-btn" title="সারি মুছুন">×</button>
+                    </td>
+                `;
+
+                // Attach real-time calculation listener to expense amount input
+                const amountInput = tr.querySelector('.expense-amount');
+                amountInput.addEventListener('input', calculateTotals);
+
+                // Inline delete button handler
+                const delBtn = tr.querySelector('.inline-del-btn');
+                delBtn.addEventListener('click', () => {
+                    if (expenseBody.children.length > 1) {
+                        tr.remove();
+                        calculateTotals();
+                    }
+                });
+
+                expenseBody.appendChild(tr);
+            }
+
+            /**
+             * Removes the last row from the expense table (keeps at least 1 row).
+             */
+            function removeLastExpenseRow() {
+                if (expenseBody.children.length > 1) {
+                    expenseBody.lastElementChild.remove();
+                    calculateTotals();
+                }
+            }
+
+            /**
+             * Recalculates Total Sales, Total Expenses, and Cash in Hand in real time.
+             */
+            function calculateTotals() {
+                let totalSales = 0;
+                const salesInputs = salesBody.querySelectorAll('.sales-amount');
+                salesInputs.forEach(input => {
+                    totalSales += parseFlexibleNumber(input.value);
+                });
+
+                let totalExpense = 0;
+                const expenseInputs = expenseBody.querySelectorAll('.expense-amount');
+                expenseInputs.forEach(input => {
+                    totalExpense += parseFlexibleNumber(input.value);
+                });
+
+                const cashInHand = totalSales - totalExpense;
+
+                totalSalesDisplay.textContent = formatBnAmount(totalSales);
+                totalExpenseDisplay.textContent = formatBnAmount(totalExpense);
+                cashInHandDisplay.textContent = formatBnAmount(cashInHand);
+            }
+
+            /**
+             * Initializes the sheet with 6 default sales rows and 6 default expense rows.
+             */
+            function initializeSheet() {
+                salesBody.innerHTML = '';
+                expenseBody.innerHTML = '';
+
+                for (let i = 0; i < 6; i++) {
+                    addSalesRow();
+                }
+                for (let i = 0; i < 6; i++) {
+                    addExpenseRow();
+                }
+
+                // Set today's date in DD-MM-YYYY format as default placeholder/value
+                const today = new Date();
+                const dd = String(today.getDate()).padStart(2, '0');
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const yyyy = today.getFullYear();
+                sheetDateInput.value = enToBn(`${dd}-${mm}-${yyyy}`);
+
+                calculateTotals();
+            }
+
+            // Button Event Listeners
+            btnAddSales.addEventListener('click', addSalesRow);
+            btnRemoveSales.addEventListener('click', removeLastSalesRow);
+            btnAddExpense.addEventListener('click', addExpenseRow);
+            btnRemoveExpense.addEventListener('click', removeLastExpenseRow);
+            btnPrint.addEventListener('click', () => window.print());
+
+            // Reset Modal Listeners
+            btnReset.addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+
+            cancelResetBtn.addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+
+            confirmResetBtn.addEventListener('click', () => {
+                initializeSheet();
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+
+            // Initialize on load
+            window.addEventListener('DOMContentLoaded', initializeSheet);
+        })();
+    </script>
+</body>
+</html>
